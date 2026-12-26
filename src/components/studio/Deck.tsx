@@ -9,6 +9,7 @@ import {
   speakText,
   stopSpeaking,
 } from "@/lib/speak";
+import { toldApart } from "@/lib/seat/ear.ts";
 import { jumpTo } from "@/lib/seat/live.ts";
 import { RUNDOWN, type Beat } from "@/lib/studio/show";
 import { useStudio } from "@/lib/studio-store";
@@ -472,10 +473,10 @@ function HoldToTalk({ disabled }: { disabled: boolean }) {
     if (tape.size < 64) return;
     try {
       const res = await fetch("/api/stt", { method: "POST", headers: { "Content-Type": tape.type || "application/octet-stream" }, body: tape });
-      const heard = (await res.json()) as { ok: boolean; text?: string; note?: string; detail?: string };
+      const heard = (await res.json()) as { ok: boolean; text?: string; yours?: string; others?: string; note?: string; detail?: string };
       if (!heard.ok) return store.setError(`Ear: ${heard.detail}`);
       if (!heard.text) return store.pushLog("system", heard.note ?? "Empty ear stays empty. No invented speech.");
-      void runHostCue(heard.text);
+      void runHostCue(toldApart({ ...heard, text: heard.text }));
     } catch (err) {
       store.setError(`Ear: ${err instanceof Error ? err.message : String(err)}`);
     }

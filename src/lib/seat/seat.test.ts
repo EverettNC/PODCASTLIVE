@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { decodePcm, ffmpegPath } from "./audio-node.ts";
 import { ask, brainStatus, pickBrain } from "./brain.ts";
-import { earStatus, hear } from "./ear.ts";
+import { earStatus, hear, toldApart } from "./ear.ts";
 import { maskKeys, readKeys, writeKey } from "./keys.ts";
 import { LIVE_SEAT_MS, closeCue, liveSeatPresent, openCue, postLine, readCue, takeLine } from "./line.ts";
 import { CUES, DISCLAIMER_CUES } from "./cuebook.ts";
@@ -262,6 +262,14 @@ test("stage 2: the operator's words come from THE FILAMENT's ear only; an empty 
   });
   assert.equal((await earStatus(seated)).ready, true);
   assert.deepEqual(await hear(tape, seated), { ok: true, text: "Patty, what did the log show?", note: undefined });
+
+  const two = stub(() => Response.json({ ok: true, seated: true, text: "roll it back what did he say", yours: "roll it back", others: "what did he say" }));
+  const r3 = await hear(tape, two);
+  assert.ok(r3.ok && r3.text === "roll it back what did he say", "every word is kept");
+  assert.equal(toldApart(r3), 'roll it back\n[Heard in somebody else\'s voice, not Everett\'s: "what did he say"]');
+  assert.equal(toldApart({ text: "hello there", yours: "", others: "hello there" }), "[Heard in somebody else's voice, not Everett's] hello there");
+  assert.equal(toldApart({ text: "hello there", yours: "hello there", others: "" }), "hello there");
+  assert.equal(toldApart({ text: "hello there" }), "hello there", "nobody seated changes nothing");
 
   const silent = stub(() => Response.json({ ok: true, seated: true, text: "", note: "Empty ear stays empty. No invented speech." }));
   const r4 = await hear(tape, silent);
